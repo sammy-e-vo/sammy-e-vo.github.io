@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>mini sammy</title>
-<meta name="description" content="A little cartoon me who lives on a tiny screen on my desk. Tickle her, spin her, give her coffee, or make her dance.">
+<meta name="description" content="A little cartoon me who lives on a tiny screen on my desk. Make her laugh, spin her, give her coffee, or make her dance.">
 <meta property="og:title" content="mini sammy"><meta property="og:description" content="A little cartoon me who lives on a tiny screen on my desk.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📺</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bebas+Neue&family=Monoton&family=Shrikhand&display=swap">
@@ -42,7 +42,7 @@ footer{margin-top:24px;font-size:14px}a{color:inherit}
 </div>
 <div>
 <h1>mini sammy</h1>
-<p>She's a little cartoon me who lives on a tiny screen on my desk. This is the same her, on the web. Tickle her tummy, rub her hair, poke her face, swipe across her fast, tap her shoes or hand her the coffee. Or leave her alone and see what she does.</p>
+<p>She's a little cartoon me who lives on a tiny screen on my desk. This is the same her, on the web. Make her laugh, rub her hair, poke her face, swipe across her fast, tap her shoes or hand her the coffee. Or leave her alone and see what she does.</p>
 <h2>play with her</h2><div class="row" id="play"></div>
 <h2>make her do something</h2><div class="row" id="scenes"></div>
 <h2>or put her to work</h2><div class="row" id="pages"></div>
@@ -54,7 +54,7 @@ footer{margin-top:24px;font-size:14px}a{color:inherit}
 <script>
 const $ = i => document.getElementById(i), cv = $('c'), x = cv.getContext('2d'), s = SamME.make(), S = SamME.SCENES, P = 'pictures/';
 for (const k of ['office', 'airport', 'beach', 'castle', 'kitchen', 'studio', 'madrid', 'trail', 'path']) { const i = new Image; i.onload = () => SamME.BG[k] = i; i.src = P + k + '.jpg'; }
-const PLAY = [['tickle', 'tickle her'], ['pet', 'pet her hair'], ['poke', 'poke her'], ['spin', 'spin her'], ['coffee', 'give her coffee'], ['shoes', 'new shoes']];
+const PLAY = [['tickle', 'make her laugh'], ['pet', 'pet her hair'], ['poke', 'poke her'], ['spin', 'spin her'], ['coffee', 'give her coffee'], ['shoes', 'new shoes']];
 const DO = [['disco', 'random dancing'], ['day', 'a day in my life'], ['ooo', 'airport'], ['aloha', 'hawaii'], ['parks', 'disney world'], ['crush', 'heart eyes'], ['walk', 'walking'], ['core', 'solidcore'], ...S.map((r, i) => ['made' + i, r.name]), ['monday', 'monday'], ['meetings', 'too many meetings'], ['retire', 'when can i retire'], ['lovework', 'i love work'], ['quit', 'laptop toss'], ['scaries', 'work tomorrow'], ['nap', 'nap time'], ['hang', 'hanging in there'], ['knock', 'knock knock'], ['diva', 'my sammy era']];
 const PAGES = [['clock', 'clock'], ['timer', 'focus timer'], ['todo', 'to-do list']];
 let page = '', cups = 0, t = 0, was = 0, from = 0, paused = false, rain = 9, down = null, all = [];
