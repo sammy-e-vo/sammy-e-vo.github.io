@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>the archer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: rgb(22,20,27); overflow: hidden; }
+  canvas#out { display: block; width: 100vw; height: 100vh; }
+  #ui {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 18px; color: rgb(255,225,235);
+    font: 15px/1.5 Menlo, Consolas, "DejaVu Sans Mono", monospace; text-align: center;
+    background: rgba(22,20,27,0.55); transition: opacity .6s;
+  }
+  #ui.hidden { opacity: 0; pointer-events: none; }
+  #ui h1 { font-weight: normal; letter-spacing: .5em; margin: 0 0 6px; font-size: 22px; }
+  button, label.btn {
+    font: inherit; color: rgb(255,225,235); background: transparent; cursor: pointer;
+    border: 1px solid rgba(255,140,170,.7); border-radius: 4px; padding: 10px 26px;
+  }
+  button:hover, label.btn:hover { background: rgba(255,70,110,.18); }
+  #play { font-size: 18px; padding: 12px 40px; }
+  #note { max-width: 34em; color: rgba(255,225,235,.65); font-size: 13px; padding: 0 16px; }
+  #status { min-height: 1.5em; color: rgb(255,170,90); font-size: 13px; }
+  input[type=file] { display: none; }
+  #hint {
+    position: fixed; right: 12px; bottom: 8px; color: rgba(255,225,235,.35);
+    font: 12px Menlo, Consolas, monospace; transition: opacity 1s;
+  }
+</style>
+</head>
+<body>
+<canvas id="out"></canvas>
+<div id="ui">
+  <h1>t h e &nbsp; a r c h e r</h1>
+  <button id="play">&#9654; play</button>
+  <label class="btn">add your copy of the song <input id="file" type="file" accept="audio/*,video/*"></label>
+  <div id="status"></div>
+</div>
+<div id="hint">click to pause &middot; esc for menu</div>
+
+<script id="vs" type="x-shader/x-vertex">
+attribute vec2 pos;
+void main() { gl_Position = vec4(pos, 0.0, 1.0); }
+</script>
+
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+#define NCAP 32
+#define NSPH 8
+#define NHEART 12
+uniform vec2 res;            // grid size in cells
+uniform float aspect;
+uniform vec3 ro, fw, rt, up;
+uniform vec4 capA[NCAP];     // xyz = a, w = radius
+uniform vec4 capB[NCAP];     // xyz = b, w = material
+uniform int nCap;
+uniform vec4 sph[NSPH];      // xyz = centre, w = radius
+uniform float sphM[NSPH];
+uniform int nSph;
+uniform vec3 coneC;
+uniform vec4 hearts[NHEART]; // xyz = position, w = scale
+uniform int nHeart;
+uniform float hsSum, fade;
+
+const vec3 BG = vec3(22.0, 20.0, 27.0);
+
+vec3 matCol(float m) {
+  if (m < 0.5) return vec3(165.0, 80.0, 175.0);   // ground
+  if (m < 1.5) return vec3(240.0, 190.0, 200.0);  // skin
+  if (m < 2.5) return vec3(215.0, 85.0, 215.0);   // dress
+  if (m < 3.5) return vec3(110.0, 40.0, 85.0);    // hair
+  if (m < 4.5) return vec3(240.0, 145.0, 70.0);   // bow
+  if (m < 5.5) return vec3(250.0, 225.0, 230.0);  // string
+  if (m < 6.5) return vec3(255.0, 240.0, 245.0);  // arrow
+  return vec3(255.0, 45.0, 70.0);                 // heart
+}
+
+float sdCapsule(vec3 p, vec3 a, vec3 b, float r) {
+  vec3 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - h * ba) - r;
+}
+
+float sdCone(vec3 p, vec3 c) {
+  vec3 q = p - c;
+  float y0 = 0.45, y1 = 1.15, r0 = 0.32, r1 = 0.11;
+  float h = clamp((q.y - y0) / (y1 - y0), 0.0, 1.0);
+  float side = length(q.xz) - (r0 + (r1 - r0) * h);
+  float cap = abs(q.y - (y0 + y1) * 0.5) - (y1 - y0) * 0.5;
+  return max(side, cap) * 0.8;
+}
+
+float sdHeart(vec3 p, vec3 c, float s) {
+  vec3 q = (p - c) / s;
+  float x = abs(q.x), y = q.y + 0.55, z = q.z;
+  float lobe = length(vec2(x - 0.25, y - 0.75)) - sqrt(2.0) / 4.0;
+  float m = max(x + y, 0.0) * 0.5;
+  float tip = sqrt(min(x * x + (y - 1.0) * (y - 1.0), (x - m) * (x - m) + (y - m) * (y - m))) * sign(x - y);
+  float d2 = (x + y > 1.0) ? lobe : tip;
+  float wy = abs(z) - 0.02;
+  float d = min(max(d2, wy), 0.0) + length(vec2(max(d2, 0.0), max(wy, 0.0))) - 0.22;
+  return d * s;
+}
+
+// returns (distance, material, heart distance)
+vec3 scene(vec3 p) {
+  float d = p.y, m = 0.0;
+  for (int i = 0; i < NCAP; i++) {
+    if (i >= nCap) break;
+    float dd = sdCapsule(p, capA[i].xyz, capB[i].xyz, capA[i].w);
+    if (dd < d) { d = dd; m = capB[i].w; }
+  }
+  for (int i = 0; i < NSPH; i++) {
+    if (i >= nSph) break;
+    float dd = length(p - sph[i].xyz) - sph[i].w;
+    if (dd < d) { d = dd; m = sphM[i]; }
+  }
+  float dc = sdCone(p, coneC);
+  if (dc < d) { d = dc; m = 2.0; }
+  float dh = 1e3;
+  for (int i = 0; i < NHEART; i++) {
+    if (i >= nHeart) break;
+    dh = min(dh, sdHeart(p, hearts[i].xyz, hearts[i].w));
+  }
+  if (dh < d) { d = dh; m = 7.0; }
+  return vec3(d, m, dh);
+}
+
+vec3 normalAt(vec3 p) {
+  float e = 0.003;
+  vec3 k1 = vec3(1, -1, -1), k2 = vec3(-1, -1, 1), k3 = vec3(-1, 1, -1), k4 = vec3(1, 1, 1);
+  vec3 n = k1 * scene(p + k1 * e).x + k2 * scene(p + k2 * e).x
+         + k3 * scene(p + k3 * e).x + k4 * scene(p + k4 * e).x;
+  return n / (length(n) + 1e-9);
+}
+
+void main() {
+  float i = floor(gl_FragCoord.x), y = floor(gl_FragCoord.y);
+  float u = (2.0 * (i + 0.5) / res.x - 1.0) * aspect;
+  float v = 2.0 * (y + 0.5) / res.y - 1.0;
+  vec3 rd = normalize(u * rt + v * up + 1.6 * fw);
+
+  float dist = 0.0, hmin = 1e3, mat = 0.0;
+  bool hit = false;
+  for (int s = 0; s < 90; s++) {
+    vec3 r = scene(ro + rd * dist);
+    hmin = min(hmin, r.z);
+    if (r.x < 0.001 + 0.002 * dist) { hit = true; mat = r.y; break; }
+    dist += r.x * 0.9;
+    if (dist > 30.0) break;
+  }
+
+  if (hit) {
+    vec3 p = ro + rd * dist;
+    vec3 n = normalAt(p);
+    vec3 L = normalize(vec3(-0.4, 0.8, -0.5));
+    float lam = clamp(dot(n, L), 0.0, 1.0);
+    float rim = pow(clamp(1.0 + dot(n, rd), 0.0, 1.0), 3.0);
+    float lum = 0.3 + 0.75 * lam + 0.4 * rim + (mat > 6.5 ? 0.25 : 0.0);
+    vec3 base = matCol(mat);
+    if (mat < 0.5) {
+      float lattice = mod(floor(p.x * 6.0) + floor(p.z * 6.0), 2.0) * 0.15;
+      float glow = 0.0;
+      for (int k = 0; k < NHEART; k++) {
+        if (k >= nHeart) break;
+        vec4 h = hearts[k];
+        float hd = length(vec2(p.x - h.x, p.z - h.z)) + 0.6 * max(h.y - 1.55, 0.0);
+        glow += exp(-hd * 0.9) * h.w;
+      }
+      glow = clamp(glow, 0.0, 1.0);
+      lum = 0.25 + lattice + 0.5 * glow;
+      base = base * (1.0 - glow * 0.6) + matCol(7.0) * glow * 0.6;
+    }
+    vec3 col = base * clamp(0.3 + 0.8 * lum, 0.0, 1.3);
+    float fog = exp(-0.05 * dist);
+    col = BG + (col - BG) * fog * fade;
+    lum = clamp(lum * fog * fade, 0.0, 1.0);
+    gl_FragColor = vec4(clamp(col, 0.0, 255.0) / 255.0, (128.0 + 127.0 * lum) / 255.0);
+  } else {
+    float gl = hsSum > 0.01 ? exp(-hmin * 2.2) * fade : 0.0;
+    gl = clamp(gl, 0.0, 1.0);
+    vec3 col = BG + (matCol(7.0) - BG) * gl;
+    gl_FragColor = vec4(col / 255.0, (127.0 * gl) / 255.0);
+  }
+}
+</script>
+
+<script>
+"use strict";
+// ------------------------------------------------------------------ constants
+const LOOP = 63.56, FPS = 24;
+const RAMP = " .:-=+*#%@";
+const BG = [22, 20, 27];
+const HEART_POS = [3.2, 1.55, 0], SKY = [1.4, 4.2, 0];
+const CHEST = [-1.5, 1.2, 0], HOLD = [-0.75, 1.45, -0.2];
+const RELEASE = 8.2, IMPACT = 9.8, RELEASE2 = 31.4, IMPACT2 = 32.84;
+const BEAT0 = 0.205, BEAT = 0.48;
+const DOWNBEATS = Array.from({length: 40}, (_, m) => 2.125 + 1.92 * m);
+const FIREWORKS = DOWNBEATS.filter(d => d > 34 && d < 48);
+const AIM_UP = Math.atan2(SKY[1] - 1.36, SKY[0] + 1.5);
+const BURST_COLS = [[255,200,215],[255,170,90],[255,240,245],[225,120,235],[255,70,100]];
+// loudness of this minute of the song, 20 values a second: used only to find where
+// a song file the visitor adds lines up with the animation
+const REF = [39,31,45,35,35,26,40,33,33,30,28,27,26,30,22,25,24,24,21,25,23,22,24,45,50,47,46,42,40,25,30,35,38,44,53,44,36,27,26,38,39,39,37,44,31,28,24,27,25,25,37,41,41,38,41,47,51,36,32,30,29,30,29,27,22,24,22,25,22,22,21,21,32,20,20,18,20,20,20,21,21,28,29,23,22,21,21,21,21,19,20,22,23,22,23,23,30,24,24,24,27,47,44,39,41,39,47,37,37,37,49,42,30,29,29,38,38,34,34,34,42,39,33,33,34,37,36,29,26,31,45,25,24,24,23,24,24,23,27,45,26,25,26,24,25,23,24,25,25,44,22,22,26,27,24,27,26,25,43,25,24,27,24,24,25,26,25,27,36,26,30,27,30,27,25,28,30,45,52,52,44,34,34,43,45,43,47,39,55,48,46,32,41,47,41,44,38,38,43,49,45,39,37,33,31,31,54,58,45,32,35,51,47,44,41,47,54,40,42,41,42,50,49,47,45,50,41,39,30,38,32,27,32,32,29,49,32,25,25,25,25,26,25,29,29,45,25,27,25,28,33,34,28,25,28,45,44,42,50,46,39,31,32,33,57,30,30,32,28,31,39,34,34,35,51,36,33,29,33,32,28,27,27,48,32,27,26,29,26,29,29,30,29,54,23,26,26,25,27,28,27,28,52,35,29,27,28,28,31,28,28,25,55,23,28,28,29,28,31,33,31,48,35,28,29,29,27,29,29,30,31,50,32,34,30,32,32,30,31,32,33,54,35,30,33,29,31,32,36,36,82,70,51,54,52,55,55,46,44,47,85,27,32,36,33,36,41,39,42,64,78,40,35,33,32,35,34,35,38,74,23,28,28,29,28,27,27,28,37,75,20,27,31,31,28,31,29,28,71,47,27,27,29,32,33,33,34,34,97,49,45,43,35,34,29,28,37,61,69,43,41,32,30,41,54,47,46,82,64,51,48,52,59,63,54,53,55,85,38,37,31,32,33,36,34,32,77,59,25,29,34,33,32,31,28,30,89,28,26,25,25,27,30,30,31,63,71,22,27,28,27,25,28,30,27,84,24,24,27,28,29,32,30,31,45,77,29,32,32,35,41,35,31,33,74,51,52,50,59,59,67,69,52,50,94,49,52,57,57,49,50,57,40,53,56,29,29,32,42,44,43,47,46,88,55,38,40,33,37,36,35,32,38,66,23,27,28,31,44,39,36,36,76,53,26,25,26,26,24,28,26,25,68,21,27,28,29,31,35,33,32,61,69,34,28,28,29,28,31,31,31,87,42,24,25,26,29,31,32,34,45,78,26,30,28,32,41,37,36,42,79,38,30,31,29,32,31,34,35,35,74,36,28,33,28,29,29,28,28,53,69,32,30,29,32,33,31,31,32,84,48,26,26,29,27,30,34,32,40,93,32,27,31,30,30,31,29,31,82,57,24,28,28,34,35,33,33,32,97,32,27,32,45,52,43,34,30,71,77,58,54,55,67,64,62,56,56,99,70,64,57,54,50,51,52,56,56,69,47,51,54,50,49,53,45,54,77,59,36,38,31,29,30,27,27,27,67,27,26,24,25,30,28,28,27,60,69,26,21,29,31,27,28,28,31,75,43,45,47,41,34,34,34,33,36,63,36,30,25,38,53,52,55,54,68,61,57,56,52,48,44,49,51,37,67,38,26,27,37,45,43,41,45,54,64,38,42,34,37,38,39,39,35,68,36,22,23,23,24,29,30,26,32,70,20,22,23,23,25,23,23,23,62,38,18,24,33,33,28,26,25,31,73,27,39,38,29,26,48,47,42,57,50,28,28,27,34,41,44,41,39,68,39,42,42,45,49,48,45,42,45,74,29,28,25,26,31,35,36,35,56,40,32,31,33,34,35,30,31,27,76,27,21,24,21,23,26,25,23,45,49,20,25,23,24,25,23,24,23,67,32,23,22,24,25,23,29,26,38,77,33,32,34,36,35,32,27,30,64,45,32,36,39,38,40,35,37,41,78,37,31,28,35,31,31,31,27,51,65,22,22,25,22,24,25,25,25,78,24,23,25,26,27,26,25,27,38,71,19,22,24,26,28,27,28,26,73,32,25,25,26,25,27,27,26,29,71,30,27,28,28,30,27,28,30,51,62,30,25,27,29,27,30,30,30,83,58,42,33,29,47,49,50,50,52,82,46,52,31,32,46,38,39,39,72,71,51,51,44,44,46,48,42,42,89,49,41,33,27,28,28,26,25,61,64,28,25,24,38,34,43,42,46,76,41,27,29,38,52,49,53,37,38,81,45,44,45,44,44,32,30,30,72,50,31,25,27,27,25,29,27,25,71,36,29,32,27,34,39,37,38,56,61,46,44,34,43,46,44,33,33,77,48,46,57,49,51,37,33,29,37,79,38,32,32,30,29,26,26,27,66,49,41,29,25,31,43,39,36,41,76,46,44,34,31,42,43,42,29,53,57,36,39,43,36,30,31,28,28,74,48,33,26,27,27,28,26,27,33,61,34,23,26,27,54,57,55,60,73,58,49,46,43,36,47,33,34,43,69,48,45,49,47,48,44,31,26,50,59,30,25,35,41,43,32,34,38,68,34,27,29,29,26,46,43,47,53,57,40,36,37,44,46,45,45,35,59,50,36,41,43,42,36,28,26,26,70,42,35,37,32,37,31,25,26,40,42,20,21,22,26,44,45,39,35,56,35,20,22,25,35,34,41,39,40,68,44,43,45,39,45,43,42,29,58,54,45,46,47,46,42,42,38,32,64,28,29,29,28,26,31,36,32,50,56,30,43,42,28,26,25,25,24,60,18,18,21,22,21,22,24,24,50,61,45,46,44,33,24,28,34,37,55,46,41,34,27,37,43,42,44];
+
+// ------------------------------------------------------------------ helpers
+const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const mul = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const len = a => Math.sqrt(dot(a, a));
+const norm = a => mul(a, 1 / len(a));
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const lerp = (a, b, k) => add(a, mul(sub(b, a), k));
+function smooth(a, b, x) { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); }
+function rz(p, piv, a) {
+  const d = sub(p, piv), c = Math.cos(a), s = Math.sin(a);
+  return add(piv, [c*d[0] - s*d[1], s*d[0] + c*d[1], d[2]]);
+}
+function rng(seed) {            // small seeded random generator (mulberry32)
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const beatPulse = t => Math.exp(-(((t - BEAT0) % BEAT + BEAT) % BEAT) * 9);
+
+// ------------------------------------------------------------------ the story
+// Each part follows what that part of the song is about:
+//   0-17.5   searching: the archer draws, shoots, the heart is hit
+//   17.5-24  restless night: she paces like a ghost, embers rise, the heart floats away
+//   24-32.8  reaching out to hold on: she turns the bow up and draws again
+//   32.84    archer and prey, on the big beat: the heart bursts into little hearts
+//   40.5-48  the hunter becomes the hunted: the little hearts swoop down and circle her
+//   48-56    holding on: they gather into one heart in front of her
+//   55-63.5  the title returns, everything fades to stars, and it loops
+function buildState(t) {
+  const caps = [], sphs = [];
+  const cap = (a, b, r, m) => caps.push([a, b, r, m]);
+  const sp = (c, r, m) => sphs.push([c, r, m]);
+  const pace = -0.45 * Math.sin(2 * Math.PI * smooth(18.0, 23.2, t));
+  const step = (t > 18 && t < 23.2) ? 0.025 * Math.abs(Math.sin(t * 7)) : 0;
+  const G = [-1.5 + pace, step, 0];
+  const draw = smooth(4.0, 6.8, t) * (1 - smooth(RELEASE, RELEASE + 0.08, t))
+             + smooth(27.5, 30.9, t) * (1 - smooth(RELEASE2, RELEASE2 + 0.08, t));
+  const aim = AIM_UP * smooth(23.5, 27.5, t) * (1 - smooth(48.5, 53.0, t));
+  const breathe = 0.01 * Math.sin(t * 2);
+  const look = 0.08 * smooth(18, 24, t) * (1 - smooth(52, 57, t));
+
+  for (const z of [0.09, -0.09]) cap(add(G, [0, 0, z]), add(G, [0, 0.6, z * 0.8]), 0.055, 1);
+  cap(add(G, [0, 1.05, 0]), add(G, [0, 1.38 + breathe, 0]), 0.13, 2);
+  const head = add(G, [0.03 + look * 0.4, 1.62 + breathe, 0]);
+  sp(head, 0.14, 1);
+  sp(add(head, [-0.04 - look * 0.3, 0.03, 0]), 0.145, 3);
+  cap(add(head, [-0.12, 0.02, 0]), add(head, [-0.3, -0.22 + 0.02 * Math.sin(t * 3), 0]), 0.05, 3);
+
+  const piv = add(G, [0.02, 1.36, 0]);
+  const grip0 = add(G, [0.8, 1.38, 0]);
+  const R = 0.78 - 0.12 * draw, span = 1.0 + 0.18 * draw, cx = grip0[0] - R;
+  const pts = [];
+  for (let k = 0; k < 10; k++) {
+    const a = -span + 2 * span * k / 9;
+    pts.push(rz([cx + R * Math.cos(a), grip0[1] + R * Math.sin(a), 0], piv, aim));
+  }
+  for (let k = 0; k < 9; k++) cap(pts[k], pts[k + 1], 0.028, 4);
+  const top = pts[9], bot = pts[0];
+  const grip = rz(grip0, piv, aim);
+  const restX = cx + R * Math.cos(span);
+  const hand = rz([restX - 0.42 * draw, grip0[1], 0], piv, aim);
+  const fwd = [Math.cos(aim), Math.sin(aim), 0];
+
+  cap(add(G, [0.04, 1.36, 0.1]), grip, 0.04, 1);
+  const s2 = add(G, [0, 1.36, -0.1]);
+  const elbow = add(mul(add(s2, hand), 0.5), rz([-0.12 * draw, 0.06, -0.12], [0, 0, 0], aim));
+  cap(s2, elbow, 0.04, 1);
+  cap(elbow, hand, 0.035, 1);
+  cap(top, hand, 0.008, 5);
+  cap(hand, bot, 0.008, 5);
+
+  const rise = smooth(17.5, 27.0, t);
+  const hp = lerp(HEART_POS, SKY, rise);
+  const bp = beatPulse(t);
+
+  function arrow(tail, tip) {
+    cap(tail, tip, 0.014, 6);
+    sp(tip, 0.04, 6);
+    const d = norm(sub(tip, tail)), side = [-d[1], d[0], 0];
+    cap(tail, add(add(tail, mul(d, 0.12)), mul(side, 0.05)), 0.02, 7);
+    cap(tail, sub(add(tail, mul(d, 0.12)), mul(side, 0.05)), 0.02, 7);
+  }
+  if (t < IMPACT2) {
+    const target = add(HEART_POS, [0.12, 0, 0]);
+    if (t < RELEASE) arrow(hand, add(hand, mul(fwd, 0.95)));
+    else {
+      const tip0 = add(hand, [0.95, 0, 0]);
+      const u = Math.min((t - RELEASE) / (IMPACT - RELEASE), 1);
+      const dirn = norm(sub(target, tip0));
+      const tip = add(lerp(tip0, target, u), sub(hp, HEART_POS));
+      arrow(sub(tip, mul(dirn, 0.95)), tip);
+    }
+  }
+  if (t >= 25.5 && t < IMPACT2) {
+    if (t < RELEASE2) arrow(hand, add(hand, mul(fwd, 0.95)));
+    else {
+      const tip0 = add(hand, mul(fwd, 0.95));
+      let u = Math.min((t - RELEASE2) / (IMPACT2 - RELEASE2), 1);
+      u = u * u * (2 - u);
+      const tip = lerp(tip0, SKY, u);
+      arrow(sub(tip, mul(norm(sub(SKY, tip0)), 0.95)), tip);
+    }
+  }
+
+  const hearts = [];
+  const hit1 = t > IMPACT ? Math.exp(-(t - IMPACT) * 4) : 0;
+  const big = smooth(7.0, 9.5, t) * (1 + 0.07 * bp + 0.25 * hit1) * (1 - 0.22 * rise)
+            * (1 - smooth(IMPACT2, IMPACT2 + 0.2, t));
+  let reform = 0.85 * smooth(52.0, 54.0, t) * (1 + 0.08 * bp);
+  reform *= 1 + (t > 53.9 ? 0.3 * Math.exp(-(t - 53.9) * 4) : 0);
+  if (big + reform > 0.01) hearts.push([t < IMPACT2 ? hp : HOLD, big + 0.55 * reform]);
+  if (t > IMPACT2 && t < 54) {
+    const out = smooth(IMPACT2, 34.6, t) * (1 - smooth(48.2, 53.0, t));
+    const sc = (0.3 - 0.1 * smooth(40.5, 44.5, t)) * smooth(IMPACT2, 33.3, t)
+             * (1 - smooth(52.3, 53.8, t)) * (1 + 0.18 * bp);
+    if (sc > 0.01) {
+      const desc = smooth(40.5, 44.5, t);
+      let ctr = lerp(SKY, CHEST, desc);
+      ctr = lerp(ctr, HOLD, smooth(48.2, 53.0, t));
+      for (let i = 0; i < 10; i++) {
+        const a = 2 * Math.PI * i / 10 + 0.35 * (t - IMPACT2);
+        const r = 2.5 * out * (1 + 0.12 * Math.sin(i * 2.3)) * (1 - 0.55 * desc);
+        const sa = Math.sin(a);
+        hearts.push([add(ctr, [r * Math.cos(a),
+          0.8 * r * sa * (1 - desc) + 0.15 * Math.sin(a * 2) * desc,
+          r * sa * desc + 0.7 * out * Math.sin(i * 1.7) * (1 - desc)]), sc]);
+      }
+    }
+  }
+
+  const bursts = [[IMPACT, HEART_POS, 36, 1.0, 17.5 - IMPACT, 3, true],
+                  [IMPACT2, SKY, 48, 1.5, 2.6, 11, false],
+                  [53.9, HOLD, 30, 0.6, 2.0, 17, false]];
+  const r5 = rng(5);
+  FIREWORKS.forEach((d, k) => {
+    const pos = [-2 + r5() * 6.5, 3 + r5() * 3.2, r5() * 2 - 1];
+    bursts.push([d, pos, 26, 0.9 + 0.4 * r5(), 1.8, 20 + k, false]);
+  });
+  return {caps, sphs, cone: G, hearts, hs: hearts.reduce((s, h) => s + h[1], 0), bursts,
+          embers: smooth(17.5, 19.5, t) * (1 - smooth(30.5, 33.0, t))};
+}
+
+const CAM_KEYS = [
+  [0.0, [-0.5, 2.8, -7.5], [-0.5, 1.7, 0]],
+  [3.5, [-0.3, 1.5, -4.8], [-0.9, 1.15, 0]],
+  [7.5, [-1.8, 1.6, -3.0], [-1.0, 1.25, 0]],
+  [9.8, [2.6, 1.7, -4.2], [3.0, 1.5, 0]],
+  [13.5, [3.2, 1.6, -3.4], [3.2, 1.5, 0]],
+  [18.0, [1.8, 2.0, -6.8], [1.0, 1.9, 0]],
+  [24.0, [0.6, 0.9, -6.0], [1.0, 3.2, 0]],
+  [29.0, [-3.4, 1.2, -3.2], [-0.4, 2.3, 0]],
+  [33.0, [-1.2, 1.8, -7.2], [0.8, 3.5, 0]],
+  [38.0, [0.4, 1.3, -9.6], [0.8, 3.7, 0]],
+  [44.0, [0.6, 1.5, -6.8], [-0.9, 1.8, 0]],
+  [50.0, [-2.6, 1.3, -4.8], [-1.2, 1.4, 0]],
+  [56.0, [-0.4, 1.8, -4.6], [-1.0, 1.4, 0]],
+  [LOOP, [-0.5, 2.8, -7.5], [-0.5, 1.7, 0]],
+];
+function spline(i, u, k) {     // Catmull-Rom through the keys: the camera never stops and starts
+  const P = [i - 1, i, i + 1, i + 2].map(j => CAM_KEYS[Math.min(Math.max(j, 0), CAM_KEYS.length - 1)][k]);
+  const u2 = u * u, u3 = u2 * u;
+  return [0, 1, 2].map(c => 0.5 * (2 * P[1][c] + (-P[0][c] + P[2][c]) * u
+    + (2 * P[0][c] - 5 * P[1][c] + 4 * P[2][c] - P[3][c]) * u2
+    + (-P[0][c] + 3 * P[1][c] - 3 * P[2][c] + P[3][c]) * u3));
+}
+function camera(t) {
+  for (let i = 0; i < CAM_KEYS.length - 1; i++) {
+    const t0 = CAM_KEYS[i][0], t1 = CAM_KEYS[i + 1][0];
+    if (t <= t1) {
+      let u = (t - t0) / (t1 - t0);
+      if (i === 0) u = smooth(0, 1, u) * 0.5 + u * 0.5;
+      return [spline(i, u, 1), spline(i, u, 2)];
+    }
+  }
+  return [CAM_KEYS[CAM_KEYS.length - 1][1], CAM_KEYS[CAM_KEYS.length - 1][2]];
+}
+
+// ------------------------------------------------------------------ WebGL ray marcher
+const glc = document.createElement("canvas");
+const gl = glc.getContext("webgl", {preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: false});
+function compile(type, id) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, document.getElementById(id).textContent);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, "vs"));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, "fs"));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+const posLoc = gl.getAttribLocation(prog, "pos");
+gl.enableVertexAttribArray(posLoc);
+gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+const U = {};
+for (const n of ["res", "aspect", "ro", "fw", "rt", "up", "capA", "capB", "nCap", "sph", "sphM",
+                 "nSph", "coneC", "hearts", "nHeart", "hsSum", "fade"]) U[n] = gl.getUniformLocation(prog, n);
+const capA = new Float32Array(32 * 4), capB = new Float32Array(32 * 4);
+const sphA = new Float32Array(8 * 4), sphM = new Float32Array(8), heartA = new Float32Array(12 * 4);
+
+// ------------------------------------------------------------------ text output
+const out = document.getElementById("out");
+const ctx = out.getContext("2d");
+let W = 0, H = 0, cellW = 0, cellH = 0, cellRatio = 0.5, pixels = null, starGrid = null;
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  out.width = Math.floor(innerWidth * dpr);
+  out.height = Math.floor(innerHeight * dpr);
+  H = Math.max(24, Math.min(80, Math.floor(innerHeight / 11)));
+  cellH = out.height / H;
+  ctx.font = `${cellH * 0.92}px Menlo, Consolas, "DejaVu Sans Mono", monospace`;
+  const cw = ctx.measureText("M").width;
+  W = Math.max(20, Math.min(220, Math.floor(out.width / cw)));
+  cellW = out.width / W;
+  cellRatio = cellW / cellH;
+  glc.width = W; glc.height = H;
+  gl.viewport(0, 0, W, H);
+  pixels = new Uint8Array(W * H * 4);
+  const r = rng(7);
+  starGrid = Array.from({length: W * H}, () => [r() < 0.012, r() * 6.28, 0.5 + r() * 2]);
+}
+addEventListener("resize", resize);
+resize();
+
+function renderGrid(t) {
+  const st = buildState(t);
+  const [ro, ta] = camera(t);
+  const fw = norm(sub(ta, ro)), rt = norm(cross([0, 1, 0], fw)), up = cross(fw, rt);
+  const aspect = (W * cellW) / (H * cellH);
+  const fadeOut = 1 - smooth(60.8, 63.2, t);
+  const fade = smooth(2.3, 4.0, t) * fadeOut;
+
+  st.caps.forEach((c, i) => { capA.set([...c[0], c[2]], i * 4); capB.set([...c[1], c[3]], i * 4); });
+  st.sphs.forEach((s, i) => { sphA.set([...s[0], s[1]], i * 4); sphM[i] = s[2]; });
+  st.hearts.forEach((h, i) => heartA.set([...h[0], h[1]], i * 4));
+  gl.uniform2f(U.res, W, H); gl.uniform1f(U.aspect, aspect);
+  gl.uniform3fv(U.ro, ro); gl.uniform3fv(U.fw, fw); gl.uniform3fv(U.rt, rt); gl.uniform3fv(U.up, up);
+  gl.uniform4fv(U.capA, capA); gl.uniform4fv(U.capB, capB); gl.uniform1i(U.nCap, st.caps.length);
+  gl.uniform4fv(U.sph, sphA); gl.uniform1fv(U.sphM, sphM); gl.uniform1i(U.nSph, st.sphs.length);
+  gl.uniform3fv(U.coneC, st.cone);
+  gl.uniform4fv(U.hearts, heartA); gl.uniform1i(U.nHeart, st.hearts.length);
+  gl.uniform1f(U.hsSum, st.hs); gl.uniform1f(U.fade, fade);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+
+  const N = W * H;
+  const chars = new Array(N), cols = new Array(N), hitg = new Uint8Array(N);
+  for (let j = 0; j < H; j++) {
+    const row = (H - 1 - j) * W;                 // GL rows start at the bottom
+    for (let i = 0; i < W; i++) {
+      const o = (row + i) * 4, k = j * W + i, a = pixels[o + 3];
+      cols[k] = [pixels[o], pixels[o + 1], pixels[o + 2]];
+      if (a >= 128) {
+        const lum = (a - 128) / 127;
+        hitg[k] = 1;
+        chars[k] = RAMP[Math.min(Math.max(1 + Math.floor(lum * (RAMP.length - 2)), 1), RAMP.length - 1)];
+      } else {
+        const g = a / 127;
+        chars[k] = g > 0.5 ? ":" : g > 0.25 ? "." : " ";
+      }
+    }
+  }
+
+  // twinkling stars
+  for (let k = 0; k < N; k++) {
+    const s = starGrid[k];
+    if (!s[0] || hitg[k] || chars[k] !== " ") continue;
+    const tw = 0.5 + 0.5 * Math.sin(t * s[2] + s[1]);
+    if (tw > 0.85) chars[k] = "+"; else if (tw > 0.3) chars[k] = ".";
+    cols[k] = BG.map((b, c) => b + ([255, 235, 245][c] - b) * tw);
+  }
+
+  const project = p => {
+    const rel = sub(p, ro), z = dot(rel, fw);
+    if (z < 0.3) return null;
+    return [((dot(rel, rt) / z * 1.6 / aspect + 1) / 2 * W), ((1 - dot(rel, up) / z * 1.6) / 2 * H), z];
+  };
+  const put = (x, y, ch, col) => {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || x >= W || y < 0 || y >= H || hitg[y * W + x]) return;
+    chars[y * W + x] = ch; cols[y * W + x] = col;
+  };
+  const xs = 0.5 / cellRatio;      // keep bursts round whatever the font's shape
+
+  // embers drifting up like a room on fire
+  if (st.embers > 0.02) {
+    const r = rng(9);
+    for (let e = 0; e < 70; e++) {
+      const x0 = -4 + r() * 9, z0 = -1.5 + r() * 4, spd = 0.25 + r() * 0.45, ph = r() * 5, pick = r();
+      const y = (t * spd + ph) % 5;
+      const pr = project([x0 + 0.25 * Math.sin(t * 1.3 + ph * 3), y, z0]);
+      if (!pr) continue;
+      const a = Math.max(st.embers * fade * (1 - y / 5) * (0.6 + 0.4 * Math.sin(t * 5 + ph * 7)), 0);
+      put(pr[0], pr[1], pick < 0.5 ? "'" : ".", BG.map((b, c) => b + ([255, 150, 60][c] - b) * a));
+    }
+  }
+
+  // light bursts: the first hit, the big hit, fireworks, the heart coming home
+  for (const [t0, pos, count, size, life, seed, looping] of st.bursts) {
+    const age = t - t0;
+    if (age < 0 || age > life) continue;
+    const pr = project(pos);
+    if (!pr) continue;
+    const [cx, cy, z] = pr;
+    const alpha = looping ? (1 - smooth(life - 2, life, age)) * fade
+                          : (1 - smooth(life * 0.45, life, age)) * fadeOut;
+    if (alpha <= 0.02) continue;
+    const base = looping ? [255, 200, 215] : BURST_COLS[seed % BURST_COLS.length];
+    const col = BG.map((b, c) => b + (base[c] - b) * alpha);
+    const pix = H * 0.5 * 1.6 / z;
+    const r = rng(seed);
+    for (let n = 0; n < count; n++) {
+      const a = r() * 2 * Math.PI, speed = 8 + r() * 10;
+      let r0, drop;
+      if (looping) { r0 = 6 + (age * speed) % 22; drop = 0; }
+      else { r0 = size * (0.2 + 2.2 * (1 - Math.exp(-age * 2.8))) * pix * (0.8 + speed / 40);
+             drop = 0.35 * age * age * pix; }
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const c = Math.abs(ca) > 0.92 ? "-" : Math.abs(ca) < 0.38 ? "|" : (ca * sa > 0 ? "/" : "\\");
+      for (let jx = 0; jx < 5; jx++) {
+        const rr = r0 + 0.7 * jx;
+        put(cx + ca * rr * xs, cy - sa * rr * 0.5 + drop, (!looping && jx === 4) ? "*" : c, col);
+      }
+    }
+  }
+
+  // title, at the start and again at the end
+  const title = "t h e   a r c h e r";
+  let typed, ta2;
+  if (t < 3.4) { typed = Math.floor(title.length * smooth(0.5, 2.4, t)); ta2 = 1 - smooth(2.8, 3.4, t); }
+  else { typed = Math.floor(title.length * smooth(55.5, 57.5, t)); ta2 = 1 - smooth(62.4, 63.3, t); }
+  if (typed && ta2 > 0) {
+    const row = Math.floor(H * (t < 3.4 ? 0.38 : 0.12)), c0 = Math.floor((W - title.length) / 2);
+    for (let k = 0; k < typed; k++) {
+      if (c0 + k >= 0 && c0 + k < W) {
+        chars[row * W + c0 + k] = title[k];
+        cols[row * W + c0 + k] = BG.map((b, c) => b + ([255, 225, 235][c] - b) * ta2);
+      }
+    }
+  }
+
+  // draw, with every other row a little darker like an old screen
+  ctx.fillStyle = `rgb(${BG})`;
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.textBaseline = "top";
+  let last = "";
+  for (let j = 0; j < H; j++) {
+    const dim = j % 2 ? 0.72 : 1;
+    for (let i = 0; i < W; i++) {
+      const k = j * W + i, ch = chars[k];
+      if (ch === " ") continue;
+      const c = cols[k];
+      const s = `rgb(${Math.round(BG[0] + (c[0] - BG[0]) * dim)},${Math.round(BG[1] + (c[1] - BG[1]) * dim)},${Math.round(BG[2] + (c[2] - BG[2]) * dim)})`;
+      if (s !== last) { ctx.fillStyle = s; last = s; }
+      ctx.fillText(ch, i * cellW, j * cellH + cellH * 0.04);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ music (optional)
+let audioCtx = null, songBuf = null, songOffset = 0, source = null;
+const status = document.getElementById("status");
+
+function envelope(buf) {           // loudness 20 times a second, like REF
+  const sr = buf.sampleRate, win = Math.floor(sr / 20), n = Math.floor(buf.length / win);
+  const chs = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) chs.push(buf.getChannelData(c));
+  const e = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let j = i * win; j < (i + 1) * win; j++) {
+      let v = 0; for (const ch of chs) v += ch[j]; v /= chs.length; s += v * v;
+    }
+    e[i] = Math.sqrt(s / win);
+  }
+  return e;
+}
+function findOffset(env) {         // best match of REF inside the song, in seconds
+  const m = REF.length;
+  const rm = REF.reduce((a, b) => a + b, 0) / m;
+  const ref = REF.map(v => v - rm);
+  const rn = Math.sqrt(ref.reduce((a, b) => a + b * b, 0));
+  let best = -2, bestLag = 0;
+  for (let lag = 0; lag + m <= env.length; lag++) {
+    let mean = 0; for (let i = 0; i < m; i++) mean += env[lag + i]; mean /= m;
+    let num = 0, den = 0;
+    for (let i = 0; i < m; i++) { const v = env[lag + i] - mean; num += v * ref[i]; den += v * v; }
+    const c = num / (Math.sqrt(den) * rn + 1e-9);
+    if (c > best) { best = c; bestLag = lag; }
+  }
+  return [bestLag / 20, best];
+}
+
+document.getElementById("file").addEventListener("change", async ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  status.textContent = "listening to your song...";
+  try {
+    audioCtx = audioCtx || new AudioContext();
+    const buf = await audioCtx.decodeAudioData(await f.arrayBuffer());
+    const env = envelope(buf);
+    if (env.length < REF.length) {
+      songBuf = buf; songOffset = 0;
+      status.textContent = "that file is shorter than a minute, so it will play from the start";
+    } else {
+      const [off, score] = findOffset(env);
+      songBuf = buf; songOffset = off;
+      status.textContent = score > 0.6
+        ? `found it! the animation starts ${Math.floor(off / 60)}:${String(Math.floor(off % 60)).padStart(2, "0")} into your song`
+        : "couldn't find the right part of the song, so it will play from the start";
+      if (score <= 0.6) songOffset = 0;
+    }
+  } catch (e) {
+    status.textContent = "sorry, that file couldn't be read";
+  }
+});
+
+// ------------------------------------------------------------------ playback
+const ui = document.getElementById("ui"), hint = document.getElementById("hint");
+let playing = false, paused = false, clockStart = 0, pausedAt = 0, loopStartAudio = 0;
+function now() { return performance.now() / 1000; }
+function startMusic(at) {
+  if (!songBuf) return;
+  if (source) { try { source.stop(); } catch (e) {} }
+  source = audioCtx.createBufferSource();
+  source.buffer = songBuf;
+  source.connect(audioCtx.destination);
+  source.start(0, songOffset + at, LOOP - at);
+  loopStartAudio = audioCtx.currentTime - at;
+}
+function stopMusic() { if (source) { try { source.stop(); } catch (e) {} source = null; } }
+function timeNow() {
+  if (songBuf && source) return audioCtx.currentTime - loopStartAudio;
+  return now() - clockStart;
+}
+document.getElementById("play").addEventListener("click", ev => {
+  ev.stopPropagation();
+  if (songBuf) { audioCtx.resume(); startMusic(0); }
+  clockStart = now();
+  playing = true; paused = false;
+  ui.classList.add("hidden");
+  setTimeout(() => hint.style.opacity = 0, 4000);
+});
+out.addEventListener("click", () => {
+  if (!playing) return;
+  if (!paused) { pausedAt = timeNow(); stopMusic(); paused = true; }
+  else { if (songBuf) startMusic(pausedAt); clockStart = now() - pausedAt; paused = false; }
+});
+addEventListener("keydown", e => {
+  if (e.key === "Escape") { stopMusic(); playing = false; ui.classList.remove("hidden"); }
+});
+
+let lastFrame = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const n = now();
+  if (n - lastFrame < 1 / FPS - 0.002) return;
+  lastFrame = n;
+  if (!playing) { renderGrid(13.0); return; }
+  if (paused) { renderGrid(pausedAt); return; }
+  let t = timeNow();
+  if (t >= LOOP) {
+    if (songBuf) startMusic(0);
+    clockStart = now();
+    t = 0;
+  }
+  renderGrid(Math.max(t, 0));
+}
+frame();
+</script>
+</body>
+</html>

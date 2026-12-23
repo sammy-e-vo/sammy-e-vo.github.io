@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mini sammy</title>
+<meta name="description" content="A little cartoon me who lives on a tiny screen on my desk. Tickle her, spin her, give her coffee, or make her dance.">
+<meta property="og:title" content="mini sammy"><meta property="og:description" content="A little cartoon me who lives on a tiny screen on my desk.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📺</text></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Bebas+Neue&family=Monoton&family=Shrikhand&display=swap">
+<style>
+@font-face{font-family:'Gochi Hand';src:url(pictures/GochiHand.ttf);font-display:swap}
+:root{color-scheme:light;--ink:#2b1420;--pink:#ff8fc0;--hot:#ff5fa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100svh;background:#cfeafa;color:var(--ink);font:17px/1.5 ui-rounded,'SF Pro Rounded',Nunito,system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:20px 16px 40px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 56px;align-items:start}
+#tv{position:sticky;top:20px;height:min(760px,calc(100svh - 40px));min-height:520px;aspect-ratio:340/560;justify-self:center}
+#tv svg{width:100%;height:100%;display:block}
+#tv canvas{position:absolute;left:14.7%;top:27.5%;width:70.6%;height:57.2%;border-radius:10px;cursor:pointer;touch-action:none;display:block}
+h1{font:400 clamp(40px,6vw,60px)/1 'Gochi Hand',cursive;margin:0 0 8px}h2{font:400 25px/1.1 'Gochi Hand',cursive;margin:20px 0 8px}p{margin:0;max-width:46ch}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button,input{font:400 19px/1 'Gochi Hand',cursive;color:inherit;border:2.5px solid var(--ink);border-radius:13px;min-height:44px;padding:6px 13px;background:#fff}
+button{cursor:pointer}button:hover{background:#ffe3f0}button[aria-pressed=true]{background:var(--hot)}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #6c3fc4;outline-offset:2px}
+form{display:flex;gap:8px;max-width:420px}input{flex:1;font-family:inherit;font-size:16px}
+ul{list-style:none;margin:10px 0 0;padding:0;max-width:420px}li{display:flex;align-items:center;gap:10px;min-height:44px}li label{flex:1;display:flex;gap:10px;align-items:center;min-height:44px;overflow-wrap:anywhere;cursor:pointer}li input{flex:none;min-height:0;width:20px;height:20px;accent-color:var(--hot)}li button{border:0;background:none;min-width:44px;font-size:22px}
+.done{text-decoration:line-through;opacity:.7}
+footer{grid-column:1/-1;font-size:14px}a{color:inherit}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);padding-top:8px}#tv{position:relative;top:0;height:auto;min-height:0;width:min(100%,360px,calc((100svh - 90px)*.607))}}
+</style>
+</head>
+<body>
+<main>
+<div id="tv">
+<svg viewBox="0 0 340 560" aria-hidden="true"><defs><path id="s" d="M0-10 2.9-3.6 10-2.9 4.6 1.8 6.2 9 0 5.2-6.2 9-4.6 1.8-10-2.9-2.9-3.6Z"/></defs>
+<g stroke="#2b1420" stroke-linejoin="round" stroke-linecap="round"><path d="M128 78C122 50 108 44 92 34M212 78C218 50 232 44 248 34" fill="none" stroke-width="9"/><g fill="#ff8fc0" stroke-width="2.2"><use href="#s" transform="translate(86 28) scale(2.3) rotate(-10)"/><use href="#s" transform="translate(254 28) scale(2.3) rotate(10)"/></g>
+<path d="M92 505v22c-22 2-40 8-42 28h78v-50ZM248 505v22c22 2 40 8 42 28h-78v-50Z" fill="#2b1420" stroke-width="4"/><g fill="#ff8fc0" stroke="none"><use href="#s" transform="translate(103 538) scale(.8)"/><use href="#s" transform="translate(237 538) scale(.8)"/></g>
+<rect x="8" y="72" width="324" height="438" rx="16" fill="#ff8fc0" stroke-width="7"/><path d="M22 92V494" stroke="#ffc1dc" stroke-width="5"/><rect x="38" y="142" width="264" height="344" rx="24" fill="#ffb0d3" stroke-width="7"/></g>
+<text x="170" y="123" text-anchor="middle" font-family="Gochi Hand,cursive" font-size="44" fill="#2b1420">sammy</text>
+<g fill="#2b1420"><use href="#s" transform="translate(62 108)"/><use href="#s" transform="translate(88 122) scale(.6)"/><use href="#s" transform="translate(278 108)"/><use href="#s" transform="translate(252 122) scale(.6)"/></g></svg>
+<canvas id="c" width="720" height="960" role="img" aria-label="Mini Sammy, a cartoon on a little TV screen. The buttons on this page do everything touching her does."></canvas>
+</div>
+<div>
+<h1>mini sammy</h1>
+<p>She's a little cartoon me who lives on a tiny screen on my desk. This is the same her, on the web. Tickle her tummy, rub her hair, poke her face, swipe across her fast, tap her shoes or hand her the coffee. Or leave her alone and see what she does.</p>
+<h2>play with her</h2><div class="row" id="play"></div>
+<h2>make her do something</h2><div class="row" id="scenes"></div>
+<h2>or put her to work</h2><div class="row" id="pages"></div>
+<div id="list" hidden><h2>her to-do list</h2><form id="f"><input id="new" maxlength="60" aria-label="New to-do" placeholder="something to do" autocomplete="off"><button>add</button></form><ul id="todos"></ul></div>
+</div>
+<footer>The real one is a small touchscreen. Your to-do list stays in your browser. <button id="pause" aria-pressed="false">pause</button></footer>
+</main>
+<script src="samme.js"></script>
+<script>
+const $ = i => document.getElementById(i), cv = $('c'), x = cv.getContext('2d'), s = SamME.make(), S = SamME.SCENES, P = 'pictures/';
+for (const k of ['office', 'airport', 'beach', 'castle', 'kitchen', 'studio', 'madrid', 'trail', 'path']) { const i = new Image; i.onload = () => SamME.BG[k] = i; i.src = P + k + '.jpg'; }
+const PLAY = [['tickle', 'tickle her'], ['pet', 'pet her hair'], ['poke', 'poke her'], ['spin', 'spin her'], ['coffee', 'give her coffee'], ['shoes', 'new shoes']];
+const DO = [['disco', 'random dancing'], ['day', 'a day in my life'], ['ooo', 'airport'], ['aloha', 'hawaii'], ['parks', 'disney world'], ['crush', 'heart eyes'], ['walk', 'walking'], ['core', 'solidcore'], ...S.map((r, i) => ['made' + i, r.name]), ['monday', 'monday'], ['meetings', 'too many meetings'], ['retire', 'when can i retire'], ['lovework', 'i love work'], ['quit', 'laptop toss'], ['scaries', 'work tomorrow'], ['nap', 'nap time'], ['hang', 'hanging in there'], ['knock', 'knock knock'], ['diva', 'my sammy era']];
+const PAGES = [['clock', 'clock'], ['timer', 'focus timer'], ['todo', 'to-do list']];
+let page = '', cups = 0, t = 0, was = 0, from = 0, paused = false, rain = 9, down = null, all = [];
+try { all = JSON.parse(localStorage.getItem('mini-sammy-list')) || []; } catch {}
+if (!Array.isArray(all) || !all.length) all = s.st.todo.map(o => ({ t: o.t, done: false }));
+const keep = () => { try { localStorage.setItem('mini-sammy-list', JSON.stringify(all)); } catch {} };
+const light = () => { for (const b of document.querySelectorAll('[data-do]')) b.setAttribute('aria-pressed', b.dataset.do === (page || (s.held && s.acting === s.held ? s.held : ''))); };
+const act = (a, hold) => { page = ''; $('list').hidden = true; if (a === 'shoes') s.shoe(); if (a === 'coffee') s.cup(); s.act(a, hold, t); s.held = hold ? a : ''; light(); };
+const open = p => { page = p; s.held = ''; s.set(p, t); from = t; $('list').hidden = p !== 'todo'; if (p === 'todo') show(); light(); };
+const show = () => { // five on her sign, the ones still to do first
+  s.st.todo = [...all.filter(o => !o.done), ...all.filter(o => o.done)].slice(0, 5); $('todos').replaceChildren(...all.map(o => {
+    const li = document.createElement('li'), l = document.createElement('label'), c = document.createElement('input'), w = document.createElement('span'), b = document.createElement('button');
+    c.type = 'checkbox'; c.checked = o.done; c.onchange = () => { o.done = c.checked; keep(); show(); if (o.done && all.every(q => q.done)) act('disco', true); }; w.textContent = o.t; w.className = o.done ? 'done' : ''; b.textContent = '×'; b.setAttribute('aria-label', 'remove ' + o.t); b.onclick = () => { all = all.filter(q => q !== o); keep(); show(); }; l.append(c, w); li.append(l, b); return li; })); };
+const buttons = (id, L, fn) => $(id).append(...L.map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.do = k; b.onclick = () => { fn(k); if (paused) stop(false); if (id !== 'play' && innerWidth <= 800) $('tv').scrollIntoView({ block: 'start', behavior: 'smooth' }); }; return b; }));
+buttons('play', PLAY, k => act(k, false)); buttons('scenes', DO, k => s.held === k ? act('idle') : act(k, k !== 'day' && k !== 'quit')); buttons('pages', PAGES, k => page === k ? act('idle') : open(k));
+$('f').onsubmit = e => { e.preventDefault(); const v = $('new').value.trim(); if (!v) return; all.unshift({ t: v, done: false }); $('new').value = ''; keep(); show(); };
+const stop = v => { paused = v; $('pause').setAttribute('aria-pressed', v); $('pause').textContent = v ? 'play' : 'pause'; }; $('pause').onclick = () => stop(!paused);
+const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 240, (e.clientY - r.top) / r.height * 320]; };
+const pt = (k, e) => { const [X, Y] = at(e); if (k === 'down') { if (paused) stop(false); try { cv.setPointerCapture(e.pointerId); } catch {} down = [X, Y]; } else if (!down) return;
+  if (!page) { s.touch(k, X, Y, t); if (k === 'up') { s.held = ''; light(); } }
+  else if (k === 'up') { const big = Math.hypot(X - down[0], Y - down[1]) > 40; if (page === 'clock') { if (Y < 110 || big) s.st.font = (s.st.font + 1) % s.clocks.length; else act('hey'); }
+    else if (page === 'timer' && Y > 206) s.tap(X, Y, t); else if (page === 'todo' && Y > 198 && s.st.todo.length) { const i = Math.max(0, Math.min(s.st.todo.length - 1, Math.round((Y - 210.1) / 19.75))), o = s.st.todo[i]; o.done = !o.done; keep(); show(); if (all.every(q => q.done)) act('disco', true); } else act('hey'); }
+  if (k === 'up') down = null; };
+cv.onpointerdown = e => pt('down', e); cv.onpointermove = e => pt('move', e); cv.onpointerup = cv.onpointercancel = e => pt('up', e);
+const confetti = q => { x.save(); x.scale(3, 3); for (let i = 0; i < 46; i++) { const y = -20 - i * 37.7 % 150 + q * (95 + i % 5 * 14); if (y > 330) continue; x.save(); x.translate(i * 97.3 % 240 + 8 * Math.sin(q * 3 + i), y); x.rotate(q * 4 + i); x.scale(1, Math.cos(q * 6 + i)); x.fillStyle = ['#ff5fa8', '#ffd34d', '#8f5be0', '#3aa6e0', '#ffffff'][i % 5]; x.fillRect(-4, -2.5, 8, 5); x.restore(); } x.restore(); };
+const frame = n => { const d = Math.min(.1, (n - was) / 1000 || 0); was = n; if (!paused) { t += d; s.st.now = new Date; s.moods.clock.look = [.15, -.78];
+    if (page === 'clock') { const q = (t - from) % 28 - rain; if (q > 0 && q < 5.5) s.moods.clock.look = q < 4.2 ? [.8 * Math.sin(q * 2.6), -.5 * Math.cos(q * 1.9)] : [.15, -.78]; s.draw(x, t, 3); if (q > 0 && q < 5.5) confetti(q); } else s.draw(x, t, 3); }
+  requestAnimationFrame(frame); };
+if (matchMedia('(prefers-reduced-motion:reduce)').matches) setTimeout(() => stop(true), 1500);
+act('idle'); document.fonts.load("25px 'Gochi Hand'").finally(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>
