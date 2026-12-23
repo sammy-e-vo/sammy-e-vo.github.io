@@ -8,8 +8,8 @@ A running scrapbook of what I'm making: **[sammy-e-vo.github.io](https://sammy-e
 | `ideas.json` | The idea board |
 | `specs` | Drawings and photos for the CAD spec book |
 | `mini-sammy` | A little cartoon me you can play with |
-| `the-archer` | A glowing archer made of letters. `code` has the terminal versions, in Python. |
-| `winnie-the-pooh` | A story made of letters. `code` has the terminal version, in Python. |
+| `the-archer` | A glowing archer in ASCII art. `code` has the terminal versions, in Python. |
+| `winnie-the-pooh` | A Pooh and Piglet story in ASCII art. `code` has the terminal version, in Python. |
 
 The songs aren't included, because they belong to the people who made them. The Archer page lets you add your own copy, and the terminal versions look for a song file next to them.
 
