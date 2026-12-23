@@ -362,7 +362,7 @@ window.ransom = (str) => {
 const PROJECTS = [
  {id:"coaster", name:"Button coaster", color:"#2a2140", glyph:"⦿", status:"first print · 12/9/26", pct:100, img:"specs/button-coaster-photo.jpg",
   blurb:"A coaster shaped like a giant sewing button, with a ring of 28 rhinestones set into the rim.",
-  tags:["PLA","Anycubic i3 Mega","rhinestones"],
+  tags:["Anycubic i3 Mega","PLA","rhinestones","CAD","Claude"],
   story:[
    {t:"the idea", note:"a coaster that looks like a giant sewing button, with rhinestones around the rim."},
    {t:"cad · top view", img:"specs/button-coaster-top.png", note:"4 buttonholes (ø12) that stop 1.0 mm short of the bottom so drinks can't leak. 28 stone pockets around the rim."},
@@ -374,27 +374,27 @@ const PROJECTS = [
   log:[["Dec 19, 2026","First print ever, a test run. Spec sheet: Ø96 × 6.5 mm, 4 buttonholes, 28 stone pockets."]]},
  {id:"mini", name:"Mini Sammy", color:"#ffd23f", glyph:"☺", status:"wip · printing her case", pct:75, img:"mini-sammy/hiii.jpg", play:"mini-sammy/index.html",
   blurb:"A little cartoon me on a tiny touchscreen. Tickle her, spin her, hand her a coffee, or leave her alone and see what she does.",
-  tags:["ESP32-S3","touchscreen","Arduino","JavaScript"],
+  tags:["ESP32-S3","touchscreen","Arduino","C++","JavaScript","Anycubic i3 Mega","PLA","Claude"],
   log:[["Dec 23, 2026","Started printing her pink tv case again after the first tries kept stopping. The whole story is in the spec book."],["Dec 23, 2026","Random dancing with a disco ball, a to-do list I can add to from my phone, and this web version."],["Dec 2026","She got a menu, a day in my life, and places like Hawaii, Madrid and Disney World."]]},
  {id:"archer", name:"The Archer", color:"#16141b", glyph:"➶", status:"done", pct:100, img:"the-archer/card.jpg", play:"the-archer/index.html",
   blurb:"A little glowing archer made of letters and light, shooting at a heart in the night sky, with fireworks when the beat drops. Press play, or add your own copy of the song.",
-  tags:["Python","JavaScript","ASCII art"],
+  tags:["Python","NumPy","JavaScript","HTML canvas","ASCII art","Claude"],
   log:[["Dec 12, 2026","Made for the terminal first, then turned into a web page."]]},
  {id:"pooh", name:"Winnie the Pooh", color:"#100f18", glyph:"♥", status:"done · a gift for my mom", pct:100, img:"winnie-the-pooh/card.jpg", play:"winnie-the-pooh/index.html",
   blurb:"A gift for my mom (she's my pooh, I'm her piglet). Pooh and Piglet hug under the honey tree, walk through the woods holding hands, and draw a heart in the stars.",
-  tags:["Python","JavaScript","ASCII art"],
+  tags:["Python","NumPy","JavaScript","HTML canvas","ASCII art","Claude"],
   log:[["Dec 12, 2026","The whole story, about a minute and a half long. This copy plays without the music."]]},
  {id:"fish", name:"Fish jewelry holder", color:"#3cc6c0", glyph:"><>", status:"wip", pct:30,
   blurb:"A fish-shaped jewelry holder that reuses the coaster's press-fit rhinestone pockets. The stones pop in, no glue.",
-  tags:["press-fit stones"],
+  tags:["CAD","3D printing","press-fit stones"],
   log:[["Dec 2026","Started from the pop-in stone pockets that worked on the button coaster."]]},
  {id:"cyberdeck", name:"Shell cyberdeck", color:"#8e6bd8", glyph:">_", status:"wip · cad prototyped", pct:35,
   blurb:"A handheld cyberdeck. The CAD design is prototyped and the build is in progress.",
-  tags:["CAD","cyberdeck"],
+  tags:["CAD","3D printing","electronics"],
   log:[["Dec 2026","Prototyped the CAD design."]]},
  {id:"site", name:"This scrapbook", color:"#ff8fc4", glyph:"✿", status:"in progress", pct:55,
   blurb:"The site you're looking at: a hanging mobile, a CAD spec book and a lot of stickers.",
-  tags:["HTML/CSS","JavaScript"],
+  tags:["HTML","CSS","JavaScript","GitHub Pages","Claude"],
   log:[["Dec 2026","Moved to a scrapbook look with a hanging name mobile."]]},
 ];
 const BEAD = ["#ff8fc4", "#ffd23f", "#3cc6c0", "#8e6bd8", "#ff6b5b", "#7ad36b"];
@@ -458,7 +458,7 @@ function drawProjects() {
 drawProjects();
 $("polas").addEventListener("click", e => { const b = e.target.closest(".pola"); if (!b) return; const p = PROJECTS.find(x => x.id === b.dataset.id);
  $("spread").innerHTML = `<button class="x" aria-label="Close">✕</button><span class="caption"> ${esc(p.status)}</span><h2>${esc(p.name)}</h2>
- <div class="beads" style="max-width:420px">${beads(p)}</div><p>${esc(p.blurb)}</p>${p.play ? `<iframe class="playbox" src="${esc(p.play)}" title="Play with ${esc(p.name)}"></iframe>` : ""}<div class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
+ <div class="beads" style="max-width:420px">${beads(p)}</div><p>${esc(p.blurb)}</p>${p.play ? `<iframe class="playbox" src="${esc(p.play)}" title="Play with ${esc(p.name)}"></iframe>` : ""}<p class="caption" style="margin:14px 0 6px">made with</p><div class="tags" style="margin-top:0">${p.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
  ${p.story ? `<div class="sbhead"><h3 class="rn" data-rn="storyboard"></h3><span class="caption">how the design evolved</span><span class="sbnav"><button class="pill" data-sb="-1" aria-label="Previous frame">←</button><button class="pill" data-sb="1" aria-label="Next frame">→</button></span></div>
  <div class="board" id="board" tabindex="0">${p.story.map((f, i) => `<figure class="frame"><div class="fhead"><span>sc. ${String(i + 1).padStart(2, "0")}</span><span>${esc(f.t)}</span></div><div class="fpic">${f.img ? `<img src="${esc(f.img)}" alt="${esc(f.t)}">` : `<p>${esc(f.note)}</p>`}</div><figcaption>${f.img ? esc(f.note) : "<i>concept</i>"}</figcaption></figure>`).join("")}</div>` : ""}
  <p class="caption" style="margin:18px 0 0">progress log</p><div class="log">${p.log.map(([d, t]) => `<div><b>${esc(d)}</b>${esc(t)}</div>`).join("")}</div>`;

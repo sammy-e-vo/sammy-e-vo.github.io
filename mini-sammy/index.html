@@ -25,7 +25,7 @@ button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid 
 form{display:flex;gap:8px;max-width:420px}input{flex:1;font-family:inherit;font-size:16px}
 ul{list-style:none;margin:10px 0 0;padding:0;max-width:420px}li{display:flex;align-items:center;gap:10px;min-height:44px}li label{flex:1;display:flex;gap:10px;align-items:center;min-height:44px;overflow-wrap:anywhere;cursor:pointer}li input{flex:none;min-height:0;width:20px;height:20px;accent-color:var(--hot)}li button{border:0;background:none;min-width:44px;font-size:22px}
 .done{text-decoration:line-through;opacity:.7}
-footer{grid-column:1/-1;font-size:14px}a{color:inherit}
+footer{margin-top:24px;font-size:14px}a{color:inherit}
 @media(max-width:800px){main{grid-template-columns:minmax(0,1fr);padding-top:8px}#tv{position:relative;top:0;height:auto;min-height:0;width:min(100%,360px,calc((100svh - 90px)*.607))}}
 </style>
 </head>
@@ -47,8 +47,8 @@ footer{grid-column:1/-1;font-size:14px}a{color:inherit}
 <h2>make her do something</h2><div class="row" id="scenes"></div>
 <h2>or put her to work</h2><div class="row" id="pages"></div>
 <div id="list" hidden><h2>her to-do list</h2><form id="f"><input id="new" maxlength="60" aria-label="New to-do" placeholder="something to do" autocomplete="off"><button>add</button></form><ul id="todos"></ul></div>
-</div>
 <footer>The real one is a small touchscreen. Your to-do list stays in your browser. <button id="pause" aria-pressed="false">pause</button></footer>
+</div>
 </main>
 <script src="samme.js"></script>
 <script>
