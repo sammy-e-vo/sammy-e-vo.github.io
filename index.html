@@ -126,7 +126,6 @@ a.hang:hover .tag,a.hang:focus-visible .tag{background:var(--sun)}
 .beads{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;margin-top:10px;padding:4px 0;background:linear-gradient(#0000 calc(50% - 1px),#c9b8e8 calc(50% - 1px) calc(50% + 1px),#0000 0)}
 .beads i{flex:1 1 0;max-width:14px;aspect-ratio:1;border-radius:50%;border:1.5px solid var(--ink);background:#fff}
 .beads b{flex:1.2 1 0;max-width:17px;aspect-ratio:1;border:1.5px solid var(--ink);border-radius:3px;background:#fff;font:clamp(8px,.8vw,12px)/1 "Special Elite",monospace;display:grid;place-items:center}
-.chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.chips span{border:1.5px solid var(--ink);border-radius:10px;padding:0 8px;font-size:14px;line-height:1.4}
 .sample{display:inline-block;font-size:15px;background:#fff3a6;padding:2px 10px;margin-bottom:18px;transform:rotate(-1deg)}
 
 dialog{border:0;padding:0;background:none;max-width:min(760px,94vw);width:100%}
@@ -196,6 +195,7 @@ dialog::backdrop{background:#2a2140aa}
 .views{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) clamp(70px,9vw,110px);gap:22px;padding-top:6px}
 .view{position:relative;width:100%;background:#fff;border:0;padding:10px;box-shadow:2px 4px 10px #2a214026;cursor:zoom-in;min-height:0;display:grid;place-items:center}
 .view img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.view{grid-template:minmax(0,1fr)/minmax(0,1fr)}.views.big{grid-template-rows:minmax(0,1.35fr) minmax(0,1fr)}
 .view.main{transform:rotate(-.8deg)}.view.strip{transform:rotate(.6deg)}
 .vlabel{position:absolute;left:10px;bottom:-11px;background:var(--ink);color:#fff;font:12px "Special Elite",monospace;padding:2px 8px;text-transform:lowercase;letter-spacing:.06em}
 .pfoot{display:flex;justify-content:space-between;align-items:center;margin-top:6px}.pfoot .pnum{margin:0}
@@ -209,6 +209,8 @@ dialog::backdrop{background:#2a2140aa}
 .sticky{position:relative;background:#fff3a6;padding:12px 14px 10px;font:700 18px/1.25 var(--hand);color:#22306b;box-shadow:2px 4px 8px #2a214026;transform:rotate(-1.2deg);margin-top:6px;flex:none}
 .sticky b{display:block;font:12px "Special Elite",monospace;color:var(--coral);margin-bottom:2px}
 .sticky.tape::before{top:-14px;width:80px;margin-left:-40px}
+.notes{margin:0;font-size:clamp(15px,1.55vw,17px);line-height:1.3}.notes dt{font:700 20px/1.1 var(--hand);color:var(--grape);margin-top:9px}.notes dt:first-child{margin-top:0}.notes dd{margin:1px 0 0}
+.ba{width:100%;border-collapse:collapse;background:#fff;border:2px solid var(--ink);font-size:15px;flex:none}.ba th,.ba td{border:1px solid #2a214040;padding:3px 8px;text-align:left}.ba th{font:12px "Special Elite",monospace;color:#6c5f85}.ba td:last-child{font-weight:700;background:#e3f7dc}
 .bookctl{display:flex;gap:12px;align-items:center}
 .bookctl span{font:700 22px var(--hand);min-width:90px;text-align:center}
 @media(max-width:780px){
@@ -217,7 +219,7 @@ dialog::backdrop{background:#2a2140aa}
  .pg.l{display:none}
  .pg{overflow-y:auto}
  .pin{height:auto;min-height:100%}
- .views{grid-template-rows:auto auto}
+ .views,.views.big{grid-template-rows:auto auto}
  .pg.r,.leaf{width:100%}.pg.r{border-radius:6px}
  .leaf.fwd,.leaf.back{left:0;right:auto;transform-origin:0 50%}
 }
@@ -356,10 +358,9 @@ window.ransom = (str) => {
 {
 /* ============================================================
    YOUR CONTENT: edit this list to add real projects.
-   cat: "print" | "electronics" | "software"
    ============================================================ */
 const PROJECTS = [
- {id:"coaster", cat:["print"], name:"Button coaster", color:"#2a2140", glyph:"⦿", status:"first print · 12/9/26", pct:100, img:"specs/button-coaster-photo.jpg",
+ {id:"coaster", name:"Button coaster", color:"#2a2140", glyph:"⦿", status:"first print · 12/9/26", pct:100, img:"specs/button-coaster-photo.jpg",
   blurb:"A coaster shaped like a giant sewing button, with a ring of 28 rhinestones set into the rim.",
   tags:["PLA","Anycubic i3 Mega","rhinestones"],
   story:[
@@ -371,33 +372,31 @@ const PROJECTS = [
    {t:"what's next", note:"reuse the pop-in stone pockets on the fish jewelry holder. tune retraction to fix the stringing."},
   ],
   log:[["Dec 19, 2026","First print ever, a test run. Spec sheet: Ø96 × 6.5 mm, 4 buttonholes, 28 stone pockets."]]},
- {id:"mini", cat:["electronics","software"], name:"Mini Sammy", color:"#ffd23f", glyph:"☺", status:"alive on my desk", pct:90, img:"mini-sammy/hiii.jpg", play:"mini-sammy/index.html",
+ {id:"mini", name:"Mini Sammy", color:"#ffd23f", glyph:"☺", status:"wip · printing her case", pct:75, img:"mini-sammy/hiii.jpg", play:"mini-sammy/index.html",
   blurb:"A little cartoon me on a tiny touchscreen. Tickle her, spin her, hand her a coffee, or leave her alone and see what she does.",
   tags:["ESP32-S3","touchscreen","Arduino","JavaScript"],
-  log:[["Dec 23, 2026","Random dancing with a disco ball, a to-do list I can add to from my phone, and this web version."],["Dec 2026","She got a menu, a day in my life, and places like Hawaii, Madrid and Disney World."]]},
- {id:"archer", cat:["software"], name:"The Archer", color:"#16141b", glyph:"➶", status:"done", pct:100, img:"the-archer/card.jpg", play:"the-archer/index.html",
+  log:[["Dec 23, 2026","Started printing her pink tv case again after the first tries kept stopping. The whole story is in the spec book."],["Dec 23, 2026","Random dancing with a disco ball, a to-do list I can add to from my phone, and this web version."],["Dec 2026","She got a menu, a day in my life, and places like Hawaii, Madrid and Disney World."]]},
+ {id:"archer", name:"The Archer", color:"#16141b", glyph:"➶", status:"done", pct:100, img:"the-archer/card.jpg", play:"the-archer/index.html",
   blurb:"A little glowing archer made of letters and light, shooting at a heart in the night sky, with fireworks when the beat drops. Press play, or add your own copy of the song.",
   tags:["Python","JavaScript","ASCII art"],
   log:[["Dec 12, 2026","Made for the terminal first, then turned into a web page."]]},
- {id:"pooh", cat:["software"], name:"Winnie the Pooh", color:"#100f18", glyph:"♥", status:"done · a gift for my mom", pct:100, img:"winnie-the-pooh/card.jpg", play:"winnie-the-pooh/index.html",
+ {id:"pooh", name:"Winnie the Pooh", color:"#100f18", glyph:"♥", status:"done · a gift for my mom", pct:100, img:"winnie-the-pooh/card.jpg", play:"winnie-the-pooh/index.html",
   blurb:"A gift for my mom (she's my pooh, I'm her piglet). Pooh and Piglet hug under the honey tree, walk through the woods holding hands, and draw a heart in the stars.",
   tags:["Python","JavaScript","ASCII art"],
   log:[["Dec 12, 2026","The whole story, about a minute and a half long. This copy plays without the music."]]},
- {id:"fish", cat:["print"], name:"Fish jewelry holder", color:"#3cc6c0", glyph:"><>", status:"wip", pct:30,
+ {id:"fish", name:"Fish jewelry holder", color:"#3cc6c0", glyph:"><>", status:"wip", pct:30,
   blurb:"A fish-shaped jewelry holder that reuses the coaster's press-fit rhinestone pockets. The stones pop in, no glue.",
-  tags:["3D print","press-fit stones"],
+  tags:["press-fit stones"],
   log:[["Dec 2026","Started from the pop-in stone pockets that worked on the button coaster."]]},
- {id:"cyberdeck", cat:["print","electronics","software"], name:"Shell cyberdeck", color:"#8e6bd8", glyph:">_", status:"wip · cad prototyped", pct:35,
+ {id:"cyberdeck", name:"Shell cyberdeck", color:"#8e6bd8", glyph:">_", status:"wip · cad prototyped", pct:35,
   blurb:"A handheld cyberdeck. The CAD design is prototyped and the build is in progress.",
-  tags:["electronics","CAD","cyberdeck"],
+  tags:["CAD","cyberdeck"],
   log:[["Dec 2026","Prototyped the CAD design."]]},
- {id:"site", cat:["software"], name:"This scrapbook", color:"#ff8fc4", glyph:"✿", status:"in progress", pct:55,
+ {id:"site", name:"This scrapbook", color:"#ff8fc4", glyph:"✿", status:"in progress", pct:55,
   blurb:"The site you're looking at: a hanging mobile, a CAD spec book and a lot of stickers.",
   tags:["HTML/CSS","JavaScript"],
   log:[["Dec 2026","Moved to a scrapbook look with a hanging name mobile."]]},
 ];
-const CATS = {print:["3d print","#ffd1e8"], electronics:["electronics","#bff1ee"], software:["code","#fff1b3"]};
-const chips = p => `<span class="chips">${p.cat.map(c => `<span style="background:${CATS[c][1]}">${CATS[c][0]}</span>`).join("")}</span>`;
 const BEAD = ["#ff8fc4", "#ffd23f", "#3cc6c0", "#8e6bd8", "#ff6b5b", "#7ad36b"];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
@@ -447,19 +446,18 @@ requestAnimationFrame(sway);
 for (let i = 0; i < 12; i++) { const s = document.createElement("span"); s.className = "spark"; s.textContent = i % 3 ? "✦" : "✧"; s.style.cssText = `left:${(i * 83) % 100}%;top:${8 + (i * 37) % 55}%;animation-delay:${(i * .37) % 2.4}s;font-size:${14 + (i * 7) % 16}px`; $("top").appendChild(s); }
 
 /* ---------- projects ---------- */
-let cat = "all";
 const beads = p => { const n = 14, on = Math.round(p.pct / 100 * n), word = p.pct >= 100 ? "DONE" : "WIP", mid = Math.floor((n - word.length) / 2);
  let out = ""; for (let i = 0; i < n; i++) { if (i === mid) out += [...word].map(ch => `<b>${ch}</b>`).join(""); out += `<i style="${i < on ? `background:${BEAD[i % BEAD.length]}` : ""}"></i>`; } return out; };
 function drawProjects() {
  const list = PROJECTS;
  $("polas").innerHTML = list.length ? "" : `<p class="caption">nothing here yet, stay tuned ✿</p>`;
  $("polas").innerHTML += list.map(p => `<button class="pola" data-id="${p.id}">
-  <div class="pic" style="background:${p.color}">${p.img ? `<img src="${esc(p.img)}" alt="">` : esc(p.glyph)}</div><h3>${esc(p.name)}</h3><div class="st">${esc(p.status)}</div>${chips(p)}
+  <div class="pic" style="background:${p.color}">${p.img ? `<img src="${esc(p.img)}" alt="">` : esc(p.glyph)}</div><h3>${esc(p.name)}</h3><div class="st">${esc(p.status)}</div>
   <div class="beads" aria-label="${p.pct}% done">${beads(p)}</div></button>`).join("");
 }
 drawProjects();
 $("polas").addEventListener("click", e => { const b = e.target.closest(".pola"); if (!b) return; const p = PROJECTS.find(x => x.id === b.dataset.id);
- $("spread").innerHTML = `<button class="x" aria-label="Close">✕</button>${chips(p)}<span class="caption"> ${esc(p.status)}</span><h2>${esc(p.name)}</h2>
+ $("spread").innerHTML = `<button class="x" aria-label="Close">✕</button><span class="caption"> ${esc(p.status)}</span><h2>${esc(p.name)}</h2>
  <div class="beads" style="max-width:420px">${beads(p)}</div><p>${esc(p.blurb)}</p>${p.play ? `<iframe class="playbox" src="${esc(p.play)}" title="Play with ${esc(p.name)}"></iframe>` : ""}<div class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
  ${p.story ? `<div class="sbhead"><h3 class="rn" data-rn="storyboard"></h3><span class="caption">how the design evolved</span><span class="sbnav"><button class="pill" data-sb="-1" aria-label="Previous frame">←</button><button class="pill" data-sb="1" aria-label="Next frame">→</button></span></div>
  <div class="board" id="board" tabindex="0">${p.story.map((f, i) => `<figure class="frame"><div class="fhead"><span>sc. ${String(i + 1).padStart(2, "0")}</span><span>${esc(f.t)}</span></div><div class="fpic">${f.img ? `<img src="${esc(f.img)}" alt="${esc(f.t)}">` : `<p>${esc(f.note)}</p>`}</div><figcaption>${f.img ? esc(f.note) : "<i>concept</i>"}</figcaption></figure>`).join("")}</div>` : ""}
@@ -484,6 +482,16 @@ const SPECS = [
   rows:[["overall","Ø96 × 6.5 mm"],["material","PLA, black"],["print","0.2 mm layers, 3 walls, 15% grid, no supports"],["temps","210/205 °C, bed 60 °C"],["time / mass","≈2 h 00 min / ≈24 g"],["edges","0.8 bed chamfer, 1.2 top roll"],["features","4× Ø12 buttonholes, 28× Ø3.4 rhinestone pockets"],["printer","Anycubic i3 Mega"]],
   notes:"Buttonholes keep a 1.0 mm floor so drinks don't leak through. Stones are 3 mm flatbacks.",
   build:"first time ever running a 3d printer on my own. i learned the whole process with claude, from design to slicing to printing, and it came out great. i was going to glue the stones in, then found they press-fit right into the pockets. no glue! i'm reusing that pop-in trick on the fish jewelry holder up next. still learning: how to get rid of the little strings (stringing) between the holes."},
+ {id:"mini", made:"2026-12-23", madeLabel:"printing", bigViews:true, madeNote:"wip · a little pink tv for her to live in", views:[["specs/mini-case-front.jpg","3D design · front"],["specs/mini-case-back-inside.jpg","back + inside"]], stats:["≈4 × 5.7 × 1.1 in","≈86 g","≈6 h 20 min","5 prints"], photos:[["specs/mini-case-printing.jpg","2 h 42 min in"],["mini-sammy/hiii.jpg","who lives in it"]], rev:"wip",
+  rows:[["part 1 of 5","the pink box"],["material","PLA, pink"],["print","0.2 mm layers, 3 walls, 15% gyroid, 5 mm brim"],["temps","210 °C, bed 60 °C"],["pull-back","1.5 mm"],["still to print","pink front, black outline and antennas, stars and letters, boots"],["screen","ESP32-S3 touchscreen"],["printer","Anycubic i3 Mega"]],
+  build:"the box has 4 pins for the screen, corner spots for magnets, and star holes so the speaker can be heard.",
+  extra:[
+   {k:"THE FAILED PRINT", title:"what went wrong", stamp:"not proven yet",
+    table:[["","old file","fixed file"],["pulls back","4.5 mm","1.5 mm"],["how many times","≈1,900","≈1,900"],["first layer","normal","thicker"]],
+    items:[["the problem","the pink filament kept stopping in the middle of the print."],["what we think it was","every time the nozzle moves, the printer yanks the filament back a little. doing that 4.5 mm at a time, over and over, can chew it up until the feeder slips. a clogged nozzle was the other suspect."],["the fix","a new file that only pulls back 1.5 mm, with a thicker first layer so it sticks better."],["did it work?","so far! at 2 h 42 min the back was solid with no gaps. the walls are the real test, because that's where most of the pull-backs are."]]},
+   {k:"MAKING HER", title:"notes to self",
+    items:[["she's not just a clock","she does random things on her own, and reacts when i tickle, poke or spin her."],["she has to look like me","skirts over jeans, mega platforms, bunny slippers, and a very big coffee. salads and juices, no tacos."],["cartoon in the real world","she's drawn, but some places behind her are real, like a street in madrid."],["bugs we fixed","she asked for the wifi again every time i unplugged her. now she remembers. and when i spin her, she stays in one spot."],["my phone runs her","i can pick what she does and add to her to-do list from my phone."],["running out of room","her memory is almost full, so a new scene means taking an old one out."]]},
+  ]},
 ];
 const bpSvg = sp => {
  const L = "#ffffff", D = "#ffd23f", F = "Special Elite,monospace";
@@ -517,23 +525,27 @@ const bpSvg = sp => {
  <g font-family="${F}" font-size="11" fill="${L}"><rect x="262" y="254" width="130" height="30" fill="none" stroke="${L}"/><text x="268" y="266">REV ${esc(sp.rev)}</text><text x="268" y="279">UNITS: mm</text></g></svg>`;
 };
 SPECS.sort((a, b) => (a.made || "9999").localeCompare(b.made || "9999"));
+let nextPage = 3; for (const sp of SPECS) { sp.at = nextPage; nextPage += 2 + (sp.extra || []).length; } // extra pages come in pairs
+const extraPage = (x, name, num) => ({c:`<div class="pin graph"><div class="k" style="display:flex;justify-content:space-between;align-items:center">${esc(name)} · ${esc(x.k)}${x.stamp ? `<span class="stamp">${esc(x.stamp)}</span>` : ""}</div><h3>${esc(x.title)}</h3>
+ ${x.table ? `<table class="ba">${x.table.map((r, i) => `<tr>${r.map((c, j) => i && j ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join("")}</tr>`).join("")}</table>` : ""}
+ <dl class="notes">${x.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl><span class="pnum">${num}</span></div>`});
 const PAGES = [
  {c:`<div class="cover"><div><h3 class="rn" data-rn="spec book"></h3><p class="k" style="margin-top:14px">3D PRINTS · ${SPECS.length} PART${SPECS.length === 1 ? "" : "S"}</p></div></div>`},
- {c:`<div class="cover" style="background:#fffdf6"><p class="scrib" style="transform:rotate(-3deg)">one spread per print ✿</p></div>`},
- {c:`<div class="pin toc"><h3>contents</h3><div class="k">tap a part to jump to it</div>${SPECS.map((sp, i) => `<button data-go="${3 + i * 2}">${esc(PROJECTS.find(p => p.id === sp.id).name)}<em>${sp.made ? fmtDate(sp.made) + " · " : ""}p. ${4 + i * 2}</em></button>`).join("")}<span class="pnum">3</span></div>`},
+ {c:`<div class="cover" style="background:#fffdf6"><p class="scrib" style="transform:rotate(-3deg)">every print, even the messy ones ✿</p></div>`},
+ {c:`<div class="pin toc"><h3>contents</h3><div class="k">tap a part to jump to it</div>${SPECS.map((sp, i) => `<button data-go="${sp.at}">${esc(PROJECTS.find(p => p.id === sp.id).name)}<em>${sp.made ? fmtDate(sp.made) + " · " : ""}p. ${sp.at + 1}</em></button>`).join("")}<span class="pnum">3</span></div>`},
  ...SPECS.flatMap((sp, i) => { const p = PROJECTS.find(x => x.id === sp.id), n = String(i + 1).padStart(2, "0");
   const rows = sp.rows || [["size", sp.dims], ["material", sp.material], ["nozzle", sp.nozzle], ["layer height", sp.layer], ["infill", sp.infill], ["walls", sp.walls], ["print time", sp.time], ["weight", sp.weight], ["made in", sp.software]];
 
   const stats = sp.stats || [sp.dims, sp.weight, sp.time, sp.layer + " layers"];
-  const views = sp.views ? `<div class="views">${sp.views.map(([src, lb], j) => `<button class="view ${j ? "strip tape t2" : "main tape"}" data-zoom="${esc(src)}" aria-label="Enlarge ${esc(lb)}"><img src="${esc(src)}" alt="${esc(p.name)} ${esc(lb)}"><span class="vlabel">${esc(lb)}</span></button>`).join("")}</div>` : `<div class="bp">${bpSvg(sp)}</div>`;
+  const views = sp.views ? `<div class="views${sp.bigViews ? " big" : ""}">${sp.views.map(([src, lb], j) => `<button class="view ${j ? "strip tape t2" : "main tape"}" data-zoom="${esc(src)}" aria-label="Enlarge ${esc(lb)}"><img src="${esc(src)}" alt="${esc(p.name)} ${esc(lb)}"><span class="vlabel">${esc(lb)}</span></button>`).join("")}</div>` : `<div class="bp">${bpSvg(sp)}</div>`;
   return [
-  {c:`<div class="pin graph"><div class="k">PART ${n} · ${sp.views ? "DRAWINGS" : "DRAWING (SAMPLE)"}</div><h3>${esc(p.name)}</h3>${sp.made ? `<div class="made"><span class="datestamp">made ${fmtDate(sp.made)}</span>${sp.madeNote ? `<span class="hand" style="color:var(--grape);font-size:19px">${esc(sp.madeNote)}</span>` : ""}</div>` : ""}${views}
-   <div class="pfoot"><span class="pnum">${4 + i * 2}</span>${sp.sheet ? `<button class="fullsheet" data-zoom="${esc(sp.sheet)}">full spec sheet ⤢</button>` : ""}</div></div>`},
+  {c:`<div class="pin graph"><div class="k">PART ${n} · ${sp.views ? "DRAWINGS" : "DRAWING (SAMPLE)"}</div><h3>${esc(p.name)}</h3>${sp.made ? `<div class="made"><span class="datestamp">${sp.madeLabel || "made"} ${fmtDate(sp.made)}</span>${sp.madeNote ? `<span class="hand" style="color:var(--grape);font-size:19px">${esc(sp.madeNote)}</span>` : ""}</div>` : ""}${views}
+   <div class="pfoot"><span class="pnum">${sp.at + 1}</span>${sp.sheet ? `<button class="fullsheet" data-zoom="${esc(sp.sheet)}">full spec sheet ⤢</button>` : ""}</div></div>`},
   {c:`<div class="pin graph"><div class="k" style="display:flex;justify-content:space-between;align-items:center">PART ${n} · ${sp.photos ? "THE REAL THING" : "SPECS (SAMPLE)"}<span class="stamp">rev ${esc(sp.rev)}</span></div>
    ${(sp.photos || []).length ? `<div class="prints">${sp.photos.map(([src, cap], j) => `<button class="snap" data-zoom="${esc(src)}" style="--r:${j % 2 ? 3 : -3}deg"><img src="${esc(src)}" alt="${esc(cap)}"><span>${esc(cap)}</span></button>`).join("")}</div>` : ""}
    <div class="dymo">${stats.map((t, j) => `<span style="--r:${[-2, 1.5, -1, 2][j % 4]}deg;--c:${["#1d1d1f", "#c2185b", "#1e4fa8", "#2e7d4f"][j % 4]}">${esc(t)}</span>`).join("")}</div>
    <div class="tblock">${rows.map(([k, v]) => `<div class="${String(v).length > 26 ? "w" : ""}"><small>${esc(k)}</small>${esc(v)}</div>`).join("")}</div>
-   ${sp.build ? `<div class="sticky tape t3"><b>build notes</b>${esc(sp.build)}</div>` : `<p class="scrib" style="font-size:19px;line-height:1.2;margin:2px 0 0">${esc(sp.notes)}</p>`}<span class="pnum">${5 + i * 2}</span></div>`}]; }),
+   ${sp.build ? `<div class="sticky tape t3"><b>build notes</b>${esc(sp.build)}</div>` : `<p class="scrib" style="font-size:19px;line-height:1.2;margin:2px 0 0">${esc(sp.notes)}</p>`}<span class="pnum">${sp.at + 2}</span></div>`}, ...(sp.extra || []).map((x, j) => extraPage(x, p.name, sp.at + 3 + j))]; }),
 ];
 let at = 0, flipping = false;
 const single = () => innerWidth <= 780;
